@@ -2,6 +2,7 @@ node_modules/
 dist/
 **/venv/
 **/.venv/
+**/.dlad/
 
 ./markdownlint.json
 .claude/
@@ -13,3 +14,10 @@ TODO.md
 .DS_Store
 
 notebooks/resources/_data
+notebooks/data
+
+# model checkpoints (distributed via download URL, see notebooks/resources/_code/maestro.py)
+notebooks/checkpoints/
+notebooks/_backup
+
+

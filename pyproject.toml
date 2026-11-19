@@ -1,0 +1,24 @@
+
+
+[project]
+name = "dla4d"
+version = "2026.04.28"
+dynamic = ["version"]
+dependencies = [
+    ipykernel
+    ipywidgets
+    jax
+    jaxlib
+    jupyterlab
+    matplotlib
+    numpy
+    pandas
+    scipy
+    seaborn
+    sounddevice
+    tensorflow
+    tensorflow-datasets
+    tensorflow-probability
+    torch
+    torchaudio
+]

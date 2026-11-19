@@ -14,3 +14,4 @@ tensorflow-datasets
 tensorflow-probability
 torch
 torchaudio
+torchinfo
