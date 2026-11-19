@@ -13,11 +13,13 @@ dist/
 TODO.md
 .DS_Store
 
-notebooks/resources/_data
-notebooks/data
+# datasets that the notebooks download themselves (audioMNIST and MNIST in the same folder stay in git)
+notebooks/resources/_datasets/jsb_chorales/
+notebooks/resources/_datasets/maestro-v3.0.0/
+notebooks/resources/_datasets/maestro_tokens/
+notebooks/resources/_datasets/*.zip
 
 # model checkpoints (distributed via download URL, see notebooks/resources/_code/maestro.py)
 notebooks/checkpoints/
-notebooks/_backup
 
 

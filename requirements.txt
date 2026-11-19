@@ -3,9 +3,12 @@ ipywidgets
 jax
 jaxlib
 jupyterlab
+librosa
 matplotlib
 numpy
 pandas
+pretty_midi
+scikit-learn
 scipy
 seaborn
 sounddevice

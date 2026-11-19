@@ -17,7 +17,7 @@ The models (Transformer, LSTM) and the training loops are written out in the not
 themselves; this file only contains the supporting code around them.
 
 Tokenization uses the event representation of Music Transformer (Huang et al., 2018)
-via `third_party/processor.py` (jason9693/midi-neural-processor, MIT licence):
+via `resources/_code/third_party/processor.py` (jason9693/midi-neural-processor, MIT licence):
     0..127    NOTE_ON  (pitch)
     128..255  NOTE_OFF (pitch)
     256..355  TIME_SHIFT (10 ms .. 1 s)
@@ -50,6 +50,13 @@ VOCAB_SIZE = N_EVENTS + 1
 
 MAESTRO_MIDI_URL = "https://storage.googleapis.com/magentadata/datasets/maestro/v3.0.0/maestro-v3.0.0-midi.zip"
 
+# All datasets live in notebooks/resources/_datasets/:
+#   maestro-v3.0.0/   the downloaded MIDI files
+#   maestro_tokens/   the tokenized performances (train/val/test)
+DATASETS_DIR = Path(__file__).resolve().parents[1] / "_datasets"
+MAESTRO_DIR = DATASETS_DIR / "maestro-v3.0.0"
+TOKENS_DIR = DATASETS_DIR / "maestro_tokens"
+
 # Where the pretrained checkpoints live: notebooks/checkpoints/<model>/best_model.pt
 # `load_pretrained` first looks for the file there and otherwise downloads it from `url`.
 # TODO(teachers): fill in the URLs after uploading the exported checkpoints
@@ -81,12 +88,12 @@ def seed_everything(seed=0):
 
 def _processor():
     # Imported lazily so the models can be used without pretty_midi installed
-    from third_party import processor
+    from .third_party import processor
     return processor
 
 
-def download_maestro_midi(root="data"):
-    """Download and extract the MIDI part of MAESTRO v3 (~57 MB zip, ~85 MB extracted)."""
+def download_maestro_midi(root=DATASETS_DIR):
+    """Download and extract the MIDI part of MAESTRO v3 (~57 MB zip, ~85 MB extracted) into root/maestro-v3.0.0."""
     root = Path(root)
     maestro_root = root / "maestro-v3.0.0"
     if (maestro_root / "maestro-v3.0.0.json").exists():
@@ -112,7 +119,7 @@ def _encode_one(args):
     return out_path
 
 
-def tokenize_maestro(maestro_root="data/maestro-v3.0.0", out_dir="data/dataset/e_piano", workers=None):
+def tokenize_maestro(maestro_root=MAESTRO_DIR, out_dir=TOKENS_DIR, workers=None):
     """
     Convert every MAESTRO MIDI file into a list of event tokens and store it as
     out_dir/{train,val,test}/<name>.pickle (using the official MAESTRO split).
@@ -202,7 +209,7 @@ def _seed_worker(worker_id):
     np.random.seed(torch.initial_seed() % 2**32)
 
 
-def make_loaders(data_root="data/dataset/e_piano", seq_len=256, batch_size=32, max_train_pieces=None,
+def make_loaders(data_root=TOKENS_DIR, seq_len=256, batch_size=32, max_train_pieces=None,
                  max_val_pieces=None, samples_per_epoch=None, num_workers=0):
     data_root = Path(data_root)
     train = MaestroDataset(data_root / "train", seq_len, max_train_pieces, random_crop=True,
