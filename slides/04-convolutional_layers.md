@@ -379,25 +379,99 @@ class torch.nn.Conv1d(in_channels, out_channels, kernel_size,
 
 ---
 
-## Multi-Head Convolutional Layers
+## Multi-Channel Convolutional Layers
 
-- Multi-head convolutional layers consist of multiple parallel convolutional kernels (heads) that process the input simultaneously
-- Each head learns different features from the input, allowing the model to capture a diverse set of patterns
-- Each kernel has its own set of weights and biases, and gets convolved with all input channels
+<div style="font-size: 0.85em;">
 
-**Multi-Head 1D Convolution:**
+- A convolutional layer computes $C_{out}$ output channels (filters) in parallel; each learns to detect a different pattern in the input
+- Each output channel $j$ has a $C_{in} \times M$ kernel: one 1D filter per input channel. The per-channel outputs are summed, and a single bias $b_j$ is added.
+- Every output channel therefore mixes information from all input channels
+
+**Multi-Channel 1D Convolution:**
 
 <div class="formula">
 $$
-y_{j}[n] = \sum_{i=0}^{C_{in}-1} \sum_{k=0}^{M-1} w_{i,j}[k] x_{i}[n-k] + b_{j}
+y_{j}[n] = \sum_{i=0}^{C_{in}-1} \underbrace{\textstyle\sum_{k=0}^{M-1} w_{i,j}[k]\, x_{i}[n-k]}_{\text{1D convolution of input channel } i} + \; b_{j}
 $$
 </div>
 
-where $C_{in}$ is the number of input channels, $y_{j}[n]$ is the output of head $j$, $x_{i}[n]$ is the input from channel $i$, $w_{i,j}[k]$ are the weights for head $j$ and channel $i$, and $b_{j}$ is the bias for head $j$.
+where $x_{i}[n]$ is input channel $i$, $y_{j}[n]$ is output channel $j$, $w_{i,j}[k]$ is the filter that output channel $j$ applies to input channel $i$, and $b_{j}$ is a scalar bias. In total: $C_{out} \cdot C_{in} \cdot M$ weights and $C_{out}$ biases.
 
-<div class="fragment appear-vanish image-overlay" style="width: 60%; text-align: center;">
+</div>
 
-Grouped convolutions are a special case of multi-head convolutions where each head processes a distinct subset of input channels.
+<div class="fragment appear-vanish image-overlay" style="width: 70%; font-size: 0.85em;">
+
+**Convolution vs. Cross-Correlation**
+
+The formula above uses $x_{i}[n-k]$: a true convolution (flipped kernel; causal, since $y_{j}[n]$ only depends on present and past samples). PyTorch's `nn.Conv1d` actually computes the cross-correlation
+
+<div class="formula">
+$$
+y_{j}[n] = \sum_{i=0}^{C_{in}-1} \sum_{k=0}^{M-1} w_{i,j}[k]\, x_{i}[n+k] + b_{j}
+$$
+</div>
+
+For learned weights this makes no difference (the network simply learns the flipped kernel), but keep it in mind when checking the formula against code.
+
+</div>
+
+---
+
+## Standard vs. Depthwise Convolution
+
+<div style="font-size: 0.80em;">
+
+<div style="display: flex; gap: 40px; align-items: flex-start;">
+
+<div style="flex: 1;">
+
+**Standard** (`groups=1`)
+
+<div class="formula">
+$$
+y_{j}[n] = \sum_{i=0}^{C_{in}-1} \sum_{k=0}^{M-1} w_{i,j}[k]\, x_{i}[n-k] + b_{j}
+$$
+</div>
+
+- A different kernel for every pair of input and output channel, summed over all input channels
+- Every output channel sees every input channel: **mixes channels**
+- $C_{out} \cdot C_{in} \cdot M$ weights
+
+</div>
+
+<div style="flex: 1;" class="fragment" data-fragment-index="0">
+
+**Depthwise** (`groups=in_channels`)
+
+<div class="formula">
+$$
+y_{i}[n] = \sum_{k=0}^{M-1} w_{i}[k]\, x_{i}[n-k] + b_{i}
+$$
+</div>
+
+- Each input channel gets its own kernel, but nothing is summed across channels
+- Channel $i$ only ever produces output channel $i$: **no channel mixing**
+- $C_{in} \cdot M$ weights (with $C_{out} = C_{in}$)
+
+</div>
+
+</div>
+
+<div class="fragment" data-fragment-index="1" style="margin-top: 20px;">
+
+**Grouped** (`groups=G`) lies in between: the input channels are split into $G$ groups, and each output channel only sums over the $C_{in}/G$ channels of its own group ($G = 1$: standard, $G = C_{in}$: depthwise).
+
+</div>
+
+<div class="fragment appear-vanish image-overlay" data-fragment-index="2" style="width: 70%;">
+
+**Depthwise-separable** convolution = depthwise + $1 \times 1$ (pointwise) convolution: filtering along time and mixing across channels in two cheap steps.
+
+<div class="reference" style="margin-top: 30px;">
+Howard, A. G., Zhu, M., Chen, B., Kalenichenko, D., Wang, W., Weyand, T., Andreetto, M., & Adam, H. (2017). MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications (No. arXiv:1704.04861). https://doi.org/10.48550/arXiv.1704.04861
+</div>
+
+</div>
 
 </div>
 
@@ -939,7 +1013,7 @@ z_j^{(l)}[n] = \sum_{i=0}^{C_{in}-1} \sum_{k=0}^{M-1} w_{i,j}^{(l)}[k] h_i^{(l-1
 $$
 </div>
 
-where $i$ indexes input channels and $j$ indexes output channels (heads).
+where $i$ indexes input channels and $j$ indexes output channels.
 
 <div class="fragment" data-fragment-index="1" style="margin-top: 40px;">
 
