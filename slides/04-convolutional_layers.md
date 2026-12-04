@@ -463,16 +463,6 @@ $$
 
 </div>
 
-<div class="fragment appear-vanish image-overlay" data-fragment-index="2" style="width: 70%;">
-
-**Depthwise-separable** convolution = depthwise + $1 \times 1$ (pointwise) convolution: filtering along time and mixing across channels in two cheap steps.
-
-<div class="reference" style="margin-top: 30px;">
-Howard, A. G., Zhu, M., Chen, B., Kalenichenko, D., Wang, W., Weyand, T., Andreetto, M., & Adam, H. (2017). MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications (No. arXiv:1704.04861). https://doi.org/10.48550/arXiv.1704.04861
-</div>
-
-</div>
-
 </div>
 
 ---
