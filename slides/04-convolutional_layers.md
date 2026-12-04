@@ -403,7 +403,7 @@ where $x_{i}[n]$ is input channel $i$, $y_{j}[n]$ is output channel $j$, $w_{i,j
 
 **Convolution vs. Cross-Correlation**
 
-The formula above uses $x_{i}[n-k]$: a true convolution (flipped kernel; causal, since $y_{j}[n]$ only depends on present and past samples). PyTorch's `nn.Conv1d` actually computes the cross-correlation
+The formula above is a true convolution: as $k$ grows, $x_{i}[n-k]$ steps back in time, so the kernel is applied time-reversed ($w_{i,j}[0]$ weights the newest sample). PyTorch's `nn.Conv1d` computes the cross-correlation instead, without the reversal:
 
 <div class="formula">
 $$
