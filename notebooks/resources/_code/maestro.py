@@ -56,6 +56,7 @@ MAESTRO_MIDI_URL = "https://storage.googleapis.com/magentadata/datasets/maestro/
 DATASETS_DIR = Path(__file__).resolve().parents[1] / "_datasets"
 MAESTRO_DIR = DATASETS_DIR / "maestro-v3.0.0"
 TOKENS_DIR = DATASETS_DIR / "maestro_tokens"
+MAESTRO_SPLIT_SIZES = {"train": 962, "val": 137, "test": 177}  # number of performances per split (MAESTRO v3)
 
 # Where the pretrained checkpoints live: notebooks/checkpoints/<model>/best_model.pt
 # `load_pretrained` first looks for the file there and otherwise downloads it from `url`.
@@ -119,10 +120,11 @@ def _encode_one(args):
     return out_path
 
 
-def tokenize_maestro(maestro_root=MAESTRO_DIR, out_dir=TOKENS_DIR, workers=None):
+def tokenize_maestro(maestro_root=MAESTRO_DIR, out_dir=TOKENS_DIR, splits=("train", "val", "test"), workers=None):
     """
-    Convert every MAESTRO MIDI file into a list of event tokens and store it as
+    Convert MAESTRO MIDI files into lists of event tokens and store them as
     out_dir/{train,val,test}/<name>.pickle (using the official MAESTRO split).
+    `splits` selects which splits to tokenize (e.g. ("val", "test") is ~4x faster than all).
     Already tokenized files are skipped, so this can be re-run safely.
     """
     import json
@@ -137,11 +139,17 @@ def tokenize_maestro(maestro_root=MAESTRO_DIR, out_dir=TOKENS_DIR, workers=None)
     for k in keys:
         split = meta["split"][k]
         split = "val" if split == "validation" else split
+        if split not in splits:
+            continue
         (out_dir / split).mkdir(parents=True, exist_ok=True)
         midi = maestro_root / meta["midi_filename"][k]
         jobs.append((midi, out_dir / split / (midi.name + ".pickle")))
 
-    print(f"Tokenizing {len(jobs)} pieces ...")
+    jobs = [(m, o) for m, o in jobs if not Path(o).exists()]
+    if not jobs:
+        print(f"All pieces of {list(splits)} are already tokenized.")
+        return out_dir
+    print(f"Tokenizing {len(jobs)} pieces of {list(splits)} ...")
     t0 = time.time()
     with Pool(workers or os.cpu_count()) as pool:
         for i, _ in enumerate(pool.imap_unordered(_encode_one, jobs), 1):
