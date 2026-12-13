@@ -22,5 +22,8 @@ notebooks/resources/_datasets/*.zip
 
 # model checkpoints (distributed via download URL, see notebooks/resources/_code/maestro.py)
 notebooks/checkpoints/
+notebooks/checkpoints_old/
+notebooks/resources/_checkpoints/**/*.pt
+notebooks/resources/_checkpoints/**/*.tmp
 
 

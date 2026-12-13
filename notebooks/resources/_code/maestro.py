@@ -58,11 +58,11 @@ MAESTRO_DIR = DATASETS_DIR / "maestro-v3.0.0"
 TOKENS_DIR = DATASETS_DIR / "maestro_tokens"
 MAESTRO_SPLIT_SIZES = {"train": 962, "val": 137, "test": 177}  # number of performances per split (MAESTRO v3)
 
-# Where the pretrained checkpoints live: notebooks/checkpoints/<model>/best_model.pt
+# Where the pretrained checkpoints live: notebooks/resources/_checkpoints/<model>/best_model.pt
 # `load_pretrained` first looks for the file there and otherwise downloads it from `url`.
-# TODO(teachers): fill in the URLs after uploading the exported checkpoints
-#                 (e.g. as GitHub release assets or on the Hugging Face Hub).
-CHECKPOINT_DIR = Path(__file__).resolve().parents[2] / "checkpoints"
+# The urls (tubCloud links) are set in section 4 of the Colab notebook, the files are too large for git.
+# Only the small history.json files (learning curves of all epochs) are in the repository.
+CHECKPOINT_DIR = Path(__file__).resolve().parents[1] / "_checkpoints"
 PRETRAINED = {
     "transformer": dict(path="big_transformer/best_model.pt", url=None),
     "lstm":        dict(path="big_lstm/best_model.pt",        url=None),
@@ -293,7 +293,12 @@ def load_pretrained(name, model_class, device=None):
                 f"in PRETRAINED. Train it with 06-transformers-pretraining-colab.ipynb first.")
         path.parent.mkdir(parents=True, exist_ok=True)
         print(f"Downloading {info['url']} ...")
-        urllib.request.urlretrieve(info["url"], path)
+        tmp = path.with_suffix(".tmp")
+        urllib.request.urlretrieve(info["url"], tmp)
+        if not zipfile.is_zipfile(tmp):  # .pt files are zip archives; a wrong link returns a web page
+            tmp.unlink()
+            raise RuntimeError(f"{info['url']} is not a checkpoint file. Is the share link correct and public?")
+        os.replace(tmp, path)  # an interrupted download never leaves a broken checkpoint
     model, ckpt = load_model(path, model_class, device)
     print(f"Loaded pretrained {name}: {sum(p.numel() for p in model.parameters()):,} parameters, "
           f"trained {(ckpt.get('epoch') or 0) + 1} epochs")
