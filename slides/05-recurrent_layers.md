@@ -456,12 +456,12 @@ The MLP has a different weight matrix in every layer, the RNN uses the same $\ma
 <div style="font-size: 0.85em;">
 
 <div>
-Simplest case: <strong>one hidden unit</strong> ($M = 1$), so $w_{hh}$, $z_t$ and $\delta_t$ are just numbers. One step back in time is one multiplication:
+One step back in time is one matrix multiplication, if we write $\odot \, \sigma'(\mathbf{z}_t)$ as a diagonal matrix:
 </div>
 
 <div class="formula">
 $$
-\delta_t = \textcolor{#E69138}{w_{hh} \, \sigma'(z_t)} \cdot \delta_{t+1}
+\boldsymbol{\delta}_t = \left[\mathbf{W}_{hh}^\top \boldsymbol{\delta}_{t+1}\right] \odot \sigma'(\mathbf{z}_t) = \textcolor{#E69138}{\text{diag}(\sigma'(\mathbf{z}_t)) \, \mathbf{W}_{hh}^\top} \, \boldsymbol{\delta}_{t+1}
 $$
 </div>
 
@@ -470,14 +470,14 @@ From the last time step $T$ all the way back to the first one:
 
 <div class="formula">
 $$
-\delta_1 = \underbrace{\textcolor{#E69138}{w_{hh} \, \sigma'(z_1)} \cdot \textcolor{#E69138}{w_{hh} \, \sigma'(z_2)} \cdots \textcolor{#E69138}{w_{hh} \, \sigma'(z_{T-1})}}_{T-1 \text{ factors}} \cdot \, \delta_T
+\boldsymbol{\delta}_1 = \underbrace{\textcolor{#E69138}{\text{diag}(\sigma'(\mathbf{z}_1)) \, \mathbf{W}_{hh}^\top} \; \textcolor{#E69138}{\text{diag}(\sigma'(\mathbf{z}_2)) \, \mathbf{W}_{hh}^\top} \cdots \textcolor{#E69138}{\text{diag}(\sigma'(\mathbf{z}_{T-1})) \, \mathbf{W}_{hh}^\top}}_{T-1 \text{ times the same } \mathbf{W}_{hh}^\top} \, \boldsymbol{\delta}_T
 $$
 </div>
 
 </div>
 
 <div class="fragment highlight" data-fragment-index="2" style="margin-top: 60px;">
-The error is multiplied by a similar factor again and again: it shrinks or grows exponentially with the number of time steps!
+The error is multiplied by the same $\mathbf{W}_{hh}^\top$ again and again: it can shrink or grow exponentially with the number of time steps!
 </div>
 
 </div>
@@ -486,14 +486,26 @@ The error is multiplied by a similar factor again and again: it shrinks or grows
 
 ## Vanishing and Exploding Gradients
 
-<div style="display: flex; gap: 50px; font-size: 0.8em;">
+<div style="font-size: 0.8em;">
 
-<div style="flex: 1;">
-<strong>Vanishing</strong>: factors smaller than 1
+<div>
+How large can the error still be after going back $T-1$ time steps?
+<div class="formula" style="padding: 20px 30px; margin: 20px auto;">
+$$
+\Vert\boldsymbol{\delta}_1\Vert \leq \left(\textcolor{#E69138}{\Vert\mathbf{W}_{hh}\Vert \cdot \max |\sigma'|}\right)^{T-1} \Vert\boldsymbol{\delta}_T\Vert
+$$
+</div>
+where $\Vert\mathbf{W}_{hh}\Vert$ is the largest factor by which $\mathbf{W}_{hh}$ can stretch a vector.
+</div>
+
+<div style="display: flex; gap: 50px; margin-top: 45px;">
+
+<div class="fragment" data-fragment-index="1" style="flex: 1;">
+<strong>Vanishing</strong>: the error <strong>must</strong> shrink
 <div class="formula" style="padding: 20px 30px;">
 $$
 \begin{aligned}
-|w_{hh} \, \sigma'(z_t)| &< 1 \\
+\textcolor{#E69138}{\Vert\mathbf{W}_{hh}\Vert \cdot \max |\sigma'|} &< 1 \\
 \text{e.g. } 0.9^{100} &\approx 0.00003
 \end{aligned}
 $$
@@ -507,12 +519,12 @@ $$
 
 </div>
 
-<div class="fragment" data-fragment-index="1" style="flex: 1;">
-<strong>Exploding</strong>: factors larger than 1
+<div class="fragment" data-fragment-index="2" style="flex: 1;">
+<strong>Exploding</strong>: the error <strong>can</strong> grow
 <div class="formula" style="padding: 20px 30px;">
 $$
 \begin{aligned}
-|w_{hh} \, \sigma'(z_t)| &> 1 \\
+\textcolor{#E69138}{\Vert\mathbf{W}_{hh}\Vert \cdot \max |\sigma'|} &> 1 \\
 \text{e.g. } 1.1^{100} &\approx 14\,000
 \end{aligned}
 $$
@@ -521,21 +533,13 @@ $$
 <ul>
 <li>Parameter updates become extremely large</li>
 <li>Training becomes unstable, up to NaN values</li>
-<li>Needs large recurrent weights $w_{hh}$</li>
+<li>Needs large recurrent weights $\mathbf{W}_{hh}$</li>
 </ul>
 
 </div>
 
 </div>
 
-<div class="fragment" data-fragment-index="2" style="font-size: 0.8em; margin-top: 30px;">
-<strong>More hidden units</strong>: the norm $\Vert\mathbf{W}_{hh}\Vert$ takes the role of $|w_{hh}|$
-<div class="formula" style="padding: 20px 30px; margin: 20px auto;">
-$$
-\Vert\boldsymbol{\delta}_1\Vert \leq \left(\Vert\mathbf{W}_{hh}\Vert \cdot \max |\sigma'|\right)^{T-1} \Vert\boldsymbol{\delta}_T\Vert
-$$
-</div>
-Bracket smaller than 1: the error <strong>must</strong> vanish. Bracket larger than 1: it <strong>can</strong> explode.
 </div>
 
 ---
