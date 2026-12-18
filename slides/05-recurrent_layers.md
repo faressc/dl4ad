@@ -343,7 +343,7 @@ Unrolled through time, a recurrent network is a <strong>deep network with one la
 
 <div class="formula" style="margin-top: 40px;">
 $$
-\mathbf{h}_0 \xrightarrow{\;\mathbf{W}_{hh}\;} \mathbf{h}_1 \xrightarrow{\;\mathbf{W}_{hh}\;} \mathbf{h}_2 \xrightarrow{\;\mathbf{W}_{hh}\;} \cdots \xrightarrow{\;\mathbf{W}_{hh}\;} \mathbf{h}_T \xrightarrow{\;\mathbf{W}_{hy}\;} \hat{\mathbf{y}}_T \longrightarrow \mathcal{L}_T
+\mathbf{h}_0 \xrightarrow{\;\mathbf{W}_{hh}\;} \mathbf{h}_1 \xrightarrow{\;\mathbf{W}_{hh}\;} \mathbf{h}_2 \xrightarrow{\;\mathbf{W}_{hh}\;} \cdots \xrightarrow{\;\mathbf{W}_{hh}\;} \mathbf{h}_T \longrightarrow \mathcal{L}_T
 $$
 </div>
 
@@ -367,14 +367,14 @@ $$
 <div style="width: 59%; font-size: 0.77em;">
 
 <div>
-Each time step has an output $\hat{\mathbf{y}}_t = \mathbf{W}_{hy} \mathbf{h}_t + \mathbf{b}_y$ (in the figure: $\mathbf{o}_t$) and a loss $\mathcal{L}_t$. We follow the error $\boldsymbol{\delta}_t = \frac{\partial \mathcal{L}_3}{\partial \mathbf{z}_t}$ of <strong>one</strong> loss, $\mathcal{L}_3$:
+The output at each time step is the hidden state $\mathbf{h}_t$ (in the figure: $\mathbf{o}_t$), which gives a loss $\mathcal{L}_t$. We follow the error $\boldsymbol{\delta}_t = \frac{\partial \mathcal{L}_3}{\partial \mathbf{z}_t}$ of <strong>one</strong> loss, $\mathcal{L}_3$:
 </div>
 
 <div class="fragment" data-fragment-index="1" style="margin-top: 25px;">
-<strong style="color: #E66438;">↓ From the output into the hidden state</strong>
+<strong style="color: #E66438;">↓ From the loss into time step 3</strong>
 <div class="formula" style="margin: 12px 0; padding: 14px 30px; border-left-color: #E66438;">
 $$
-\boldsymbol{\delta}_3 = \left[\mathbf{W}_{hy}^\top \frac{\partial \mathcal{L}_3}{\partial \hat{\mathbf{y}}_3}\right] \odot \sigma'(\mathbf{z}_3)
+\boldsymbol{\delta}_3 = \frac{\partial \mathcal{L}_3}{\partial \mathbf{h}_3} \odot \sigma'(\mathbf{z}_3)
 $$
 </div>
 </div>
