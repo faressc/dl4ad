@@ -334,269 +334,104 @@ where:
 
 ## Backpropagation Through Time (BPTT)
 
-<div class="highlight" style="margin-top: 150px; text-align: center;">
+<div class="highlight" style="margin-top: 80px; text-align: center;">
 How do we train a recurrent neural network across multiple time steps?
 </div>
 
-<div class="fragment">
-Compute gradients of the loss $\mathcal{L}$ with respect to parameters, accounting for dependencies across all time steps:
+<div class="fragment" data-fragment-index="1">
+Unrolled through time, a recurrent network is a <strong>deep network with one layer per time step</strong>, and all these layers <strong>share the same weights</strong> $\mathbf{W}_{xh}$, $\mathbf{W}_{hh}$ and $\mathbf{b}$:
 
 <div class="formula" style="margin-top: 40px;">
 $$
-\frac{\partial \mathcal{L}}{\partial \mathbf{W}_{hh}}, \quad \frac{\partial \mathcal{L}}{\partial \mathbf{W}_{xh}}, \quad \text{and} \quad \frac{\partial \mathcal{L}}{\partial \mathbf{b}}
+\mathbf{h}_0 \xrightarrow{\;\mathbf{W}_{hh}\;} \mathbf{h}_1 \xrightarrow{\;\mathbf{W}_{hh}\;} \mathbf{h}_2 \xrightarrow{\;\mathbf{W}_{hh}\;} \cdots \xrightarrow{\;\mathbf{W}_{hh}\;} \mathbf{h}_T \xrightarrow{\;\mathbf{W}_{hy}\;} \hat{\mathbf{y}}_T \longrightarrow \mathcal{L}_T
 $$
 </div>
 
 </div>
 
----
-
-## BPTT: Temporal Dependency Chain
-
-The loss $\mathcal{L}$ has a **temporal dependency chain**:
-
-<div style="margin-top: 40px; text-align: center;">
-<br>
-$\mathcal{L}$ depends on $\mathbf{h}_T$ (final hidden state)
-<br>
-
-<div class="fragment" data-fragment-index="1">
-<br>
-↓ which depends on $\mathbf{W}_{hh}$, $\mathbf{W}_{xh}$, $\mathbf{b}$, and $\mathbf{h}_{T-1}$
-<br>
-</div>
-
-<div class="fragment" data-fragment-index="2">
-<br>
-↓ which depends on $\mathbf{W}_{hh}$, $\mathbf{W}_{xh}$, $\mathbf{b}$, and $\mathbf{h}_{T-2}$
-<br>
-</div>
-
-<div class="fragment" data-fragment-index="3">
-<br>
-↓ and so on back to $\mathbf{h}_0$...
-<br>
-</div>
-
-</div>
-
-<div class="fragment highlight image-overlay" data-fragment-index="4" style="margin-top: 60px; text-align: left; padding: 50px; width: 78%;">
-BPTT: Temporal Dependency Chain extends backpropagation to handle temporal dependencies by unrolling the recurrent network through time!
+<div class="fragment" data-fragment-index="2" style="margin-top: 40px;">
+→ We can use backpropagation as we know it from the MLP: the layer index $l$ simply becomes the time index $t$.
 </div>
 
 ---
 
-## BPTT: Temporal Dependency Chain
+## BPTT: Following the Error Back in Time
 
-<div style="text-align: center;">
-    <img src="assets/images/05-recurrent_layers/bptt_vanilla_rnn.png" alt="Different Space Regions" style="width: 50%;">
+<div style="display: flex; gap: 50px; align-items: flex-start;">
+
+<div style="width: 41%; text-align: center;">
+    <img src="assets/images/05-recurrent_layers/bptt_vanilla_rnn.png" alt="Error of one time step flowing back through the unrolled RNN" style="width: 100%; margin: 0;">
     <div class="reference" style="text-align: center; margin-top: 10px;">Source: https://github.com/acids-ircam/creative_ml</div>
 </div>
 
----
-
-## BPTT: Output Layer
-
-<div style="font-size: 0.80em;">
-
-<div><strong>MSE Loss</strong>: $\mathcal{L} = \frac{1}{N}\sum_{i=1}^{N}\Vert\mathbf{y}_i - \hat{\mathbf{y}}_i\Vert^2 = \frac{1}{N}\sum_{i=1}^{N}\sum_{j}(y_{ij} - \hat{y}_{ij})^2$</div>
-
-**Step 1**: Compute gradient w.r.t. final hidden state pre-activation $\mathbf{z}_T$ assuming we have only one sample $N=1$.
-
-<div class="fragment" data-fragment-index="1">
-
-Apply the **chain rule**: $\mathcal{L}$ depends on $\mathbf{z}_T$ through $\mathbf{h}_T$ and then $\hat{\mathbf{y}}$. For each hidden unit $k$, output dimension $j$:
-
-<div class="formula" style="margin-top: 20px;">
-$$
-\frac{\partial \mathcal{L}}{\partial z_{T,k}} = \sum_{j=1}^{M_{\text{out}}} \color{#FF6B6B}{\frac{\partial \mathcal{L}}{\partial \hat{y}_j}} \color{black}{\cdot} \color{#95E1D3}{\frac{\partial \hat{y}_j}{\partial h_{T,k}}} \color{black}{\cdot} \color{#4ECDC4}{\frac{\partial h_{T,k}}{\partial z_{T,k}}}
-$$
-</div>
+<div style="width: 59%; font-size: 0.77em;">
 
 <div>
-where $\color{#FF6B6B}{\frac{\partial \mathcal{L}}{\partial \hat{y}_j} = 2(\hat{y}_{j} - y_{j})}$, $\color{#95E1D3}{\frac{\partial \hat{y}_k}{\partial h_{T,k}} = W_{hy,kj}}$ (from $\hat{\mathbf{y}} = \mathbf{W}_{hy} \mathbf{h}_T + \mathbf{b}_y$), and $\color{#4ECDC4}{\frac{\partial h_{T,k}}{\partial z_{T,k}} = \sigma'(z_{T,k})}$.
+Each time step has an output $\hat{\mathbf{y}}_t = \mathbf{W}_{hy} \mathbf{h}_t + \mathbf{b}_y$ (in the figure: $\mathbf{o}_t$) and a loss $\mathcal{L}_t$. We follow the error $\boldsymbol{\delta}_t = \frac{\partial \mathcal{L}_3}{\partial \mathbf{z}_t}$ of <strong>one</strong> loss, $\mathcal{L}_3$:
 </div>
 
-</div>
-
-<div class="fragment" data-fragment-index="2">
-
-In vector form for a single sample, this gives us the **error term**:
-
-<div class="formula" style="margin-top: 20px;">
+<div class="fragment" data-fragment-index="1" style="margin-top: 25px;">
+<strong style="color: #E66438;">↓ From the output into the hidden state</strong>
+<div class="formula" style="margin: 12px 0; padding: 14px 30px; border-left-color: #E66438;">
 $$
-\boldsymbol{\delta}_T = \left[\mathbf{W}_{hy}^\top (\hat{\mathbf{y}} - \mathbf{y})\right] \odot \sigma'(\mathbf{z}_T)
+\boldsymbol{\delta}_3 = \left[\mathbf{W}_{hy}^\top \frac{\partial \mathcal{L}_3}{\partial \hat{\mathbf{y}}_3}\right] \odot \sigma'(\mathbf{z}_3)
 $$
 </div>
-
-where $\odot$ is element-wise multiplication.
-
 </div>
 
-</div>
-
----
-
-## BPTT: Final Time Step
-
-<div style="font-size: 0.80em;">
-
-**Step 2**: Compute gradients w.r.t. weights and biases at final time step $T$
-
-<div>
-Given $\boldsymbol{\delta}_T = \frac{\partial \mathcal{L}}{\partial \mathbf{z}_T}$ and forward pass $z_{T,k} = \sum_{i} W_{xh,ki} x_{T,i} + \sum_{l} W_{hh,kl} h_{T-1,l} + b_k$:
-</div>
-
-<div class="fragment" data-fragment-index="1">
-
-**Input-to-hidden weight gradients**: Apply chain rule to $W_{xh,ki}$
-
-<div class="formula" style="margin-top: 20px;">
-$$
-\frac{\partial \mathcal{L}}{\partial W_{xh,ki}} = \color{#FF6B6B}{\frac{\partial \mathcal{L}}{\partial z_{T,k}}} \color{black}{\cdot} \color{#4ECDC4}{\frac{\partial z_{T,k}}{\partial W_{xh,ki}}} \color{black}{=} \color{#FF6B6B}{\delta_{T,k}} \color{black}{\cdot} \color{#4ECDC4}{x_{T,i}}
-$$
-</div>
-
-In matrix form: $\frac{\partial \mathcal{L}}{\partial \mathbf{W}_{xh}} = \boldsymbol{\delta}_T \mathbf{x}_T^\top$ (contribution from time $T$)
-
-</div>
-
-<div class="fragment appear-vanish" data-fragment-index="2">
-
-**Bias gradients**: Apply chain rule to $b_k$
-
-<div class="formula" style="margin-top: 20px;">
-$$
-\frac{\partial \mathcal{L}}{\partial b_k} = \color{#FF6B6B}{\frac{\partial \mathcal{L}}{\partial z_{T,k}}} \color{black}{\cdot} \color{#4ECDC4}{\frac{\partial z_{T,k}}{\partial b_k}} \color{black}{=} \color{#FF6B6B}{\delta_{T,k}} \color{black}{\cdot} \color{#4ECDC4}{1} \color{black}{=} \delta_{T,k}
-$$
-</div>
-
-</div>
-
-<div class="fragment appear-vanish" data-fragment-index="3">
-
-**Hidden-to-hidden weight gradients**: Apply chain rule to $W_{hh,kl}$
-
-<div class="formula" style="margin-top: 20px;">
-$$
-\frac{\partial \mathcal{L}}{\partial W_{hh,kl}} = \color{#FF6B6B}{\frac{\partial \mathcal{L}}{\partial z_{T,k}}} \color{black}{\cdot} \color{#4ECDC4}{\frac{\partial z_{T,k}}{\partial W_{hh,kl}}} \color{black}{=} \color{#FF6B6B}{\delta_{T,k}} \color{black}{\cdot} \color{#4ECDC4}{h_{T-1,l}}
-$$
-</div>
-<div>
-In matrix form: $\frac{\partial \mathcal{L}}{\partial \mathbf{W}_{hh}} = \boldsymbol{\delta}_T \mathbf{h}_{T-1}^\top$ (contribution from time $T$)
-</div>
-</div>
-
-
-</div>
-
----
-
-## BPTT: Hidden Time Steps
-
-<div style="font-size: 0.80em;">
-
-**Step 3**: Propagate error backwards from time $t$ to time $t-1$
-
-<div class="fragment" data-fragment-index="1">
-To compute $\frac{\partial \mathcal{L}}{\partial z_{t-1,l}}$, we use the chain rule through time step $t$, as $\mathcal{L}$ depends on $z_{t-1,l}$ via all hidden units at time $t$:
-
-<div class="formula" style="margin-top: 20px;">
-$$
-\frac{\partial \mathcal{L}}{\partial z_{t-1,l}} = \sum_{k=1}^{M_{\text{hidden}}} \color{#FF6B6B}{\frac{\partial \mathcal{L}}{\partial z_{t,k}}} \color{black}{\cdot} \color{#95E1D3}{\frac{\partial z_{t,k}}{\partial h_{t-1,l}}} \color{black}{\cdot} \color{#4ECDC4}{\frac{\partial h_{t-1,l}}{\partial z_{t-1,l}}}
-$$
-</div>
-
-where $\color{#FF6B6B}{\delta_{t,k}}$ = error at next time step, $\color{#95E1D3}{\frac{\partial z_{t,k}}{\partial h_{t-1,l}} = W_{hh,kl}}$ = recurrent weight connecting time steps and $\color{#4ECDC4}{\frac{\partial h_{t-1,l}}{\partial z_{t-1,l}} = \sigma'(z_{t-1,l})}$
-
-</div>
-
-<div class="fragment" data-fragment-index="2">
-
-This gives us the **error term** for time $t-1$:
-
-<div class="formula" style="margin-top: 20px;">
-$$
-\delta_{t-1,l} = \left(\sum_{k=1}^{M_{\text{hidden}}} W_{hh,kl} \delta_{t,k}\right) \sigma'(z_{t-1,l})
-$$
-</div>
-<div>
-In vector form: $\boldsymbol{\delta}_{t-1} = \left[\mathbf{W}_{hh}^\top \boldsymbol{\delta}_t\right] \odot \sigma'(\mathbf{z}_{t-1})$
-</div>
-</div>
-
-</div>
-
----
-
-## BPTT: Hidden Time Steps
-
-<div style="font-size: 0.80em;">
-
-**Step 4**: Compute gradients w.r.t. weights and biases at time step $t$ (same as final time step!)
-
-<div>
-Given $\boldsymbol{\delta}_t = \frac{\partial \mathcal{L}}{\partial \mathbf{z}_t}$ and forward pass $z_{t,k} = \sum_{i} W_{xh,ki} x_{t,i} + \sum_{l} W_{hh,kl} h_{t-1,l} + b_k$:
-</div>
-
-<div class="fragment" data-fragment-index="1">
-
-**Input-to-hidden weight gradients**: Apply chain rule to $W_{xh,ki}$
-
-<div class="formula" style="margin-top: 20px;">
-$$
-\frac{\partial \mathcal{L}}{\partial W_{xh,ki}} = \color{#FF6B6B}{\frac{\partial \mathcal{L}}{\partial z_{t,k}}} \color{black}{\cdot} \color{#4ECDC4}{\frac{\partial z_{t,k}}{\partial W_{xh,ki}}} \color{black}{=} \color{#FF6B6B}{\delta_{t,k}} \color{black}{\cdot} \color{#4ECDC4}{x_{t,i}}
-$$
-</div>
-
-In matrix form: $\frac{\partial \mathcal{L}}{\partial \mathbf{W}_{xh}} = \boldsymbol{\delta}_t \mathbf{x}_t^\top$ (contribution from time $t$)
-
-</div>
-
-<div class="fragment appear-vanish" data-fragment-index="2">
-
-**Bias gradients**: Apply chain rule to $b_j$
-
-<div class="formula" style="margin-top: 20px;">
-$$
-\frac{\partial \mathcal{L}}{\partial b_j} = \color{#FF6B6B}{\frac{\partial \mathcal{L}}{\partial z_{t,k}}} \color{black}{\cdot} \color{#4ECDC4}{\frac{\partial z_{t,k}}{\partial b_j}} \color{black}{=} \color{#FF6B6B}{\delta_{t,k}} \color{black}{\cdot} \color{#4ECDC4}{1} \color{black}{=} \delta_{t,k}
-$$
-</div>
-
-</div>
-
-<div class="fragment" data-fragment-index="3">
-
-**Hidden-to-hidden weight gradients**: Apply chain rule to $W_{hh,kl}$
-
-<div class="formula" style="margin-top: 20px;">
-$$
-\frac{\partial \mathcal{L}}{\partial W_{hh,kl}} = \color{#FF6B6B}{\frac{\partial \mathcal{L}}{\partial z_{t,k}}} \color{black}{\cdot} \color{#4ECDC4}{\frac{\partial z_{t,k}}{\partial W_{hh,kl}}} \color{black}{=} \color{#FF6B6B}{\delta_{t,k}} \color{black}{\cdot} \color{#4ECDC4}{h_{t-1,l}}
-$$
-</div>
-<div>
-In matrix form: $\frac{\partial \mathcal{L}}{\partial \mathbf{W}_{hh}} = \boldsymbol{\delta}_t \mathbf{h}_{t-1}^\top$ (contribution from time $t$)
-</div>
-</div>
-
-</div>
-
----
-
-## BPTT: Total Gradient Computation
-
-<div style="font-size: 0.80em;">
-
-**Step 5**: Sum gradients across all time steps
-
-<div class="fragment" data-fragment-index="1">
-Since the <strong>same weights</strong> $\mathbf{W}_{hh}$, $\mathbf{W}_{xh}$, and $\mathbf{b}$ are used at every time step, the total gradient is the sum of contributions from all time steps:
-<div class="formula" style="margin-top: 20px;">
+<div class="fragment" data-fragment-index="2" style="margin-top: 25px;">
+<strong style="color: #E69138;">← Back in time, step by step</strong>
+<div class="formula" style="margin: 12px 0; padding: 14px 30px; border-left-color: #E69138;">
 $$
 \begin{aligned}
-\frac{\partial \mathcal{L}}{\partial \mathbf{W}_{hh}} &= \sum_{t=1}^{T} \boldsymbol{\delta}_t \mathbf{h}_{t-1}^\top \\
-\frac{\partial \mathcal{L}}{\partial \mathbf{W}_{xh}} &= \sum_{t=1}^{T} \boldsymbol{\delta}_t \mathbf{x}_t^\top \\
-\frac{\partial \mathcal{L}}{\partial \mathbf{b}} &= \sum_{t=1}^{T} \boldsymbol{\delta}_t
+\boldsymbol{\delta}_2 &= \left[\mathbf{W}_{hh}^\top \boldsymbol{\delta}_3\right] \odot \sigma'(\mathbf{z}_2) \\
+\boldsymbol{\delta}_1 &= \left[\mathbf{W}_{hh}^\top \boldsymbol{\delta}_2\right] \odot \sigma'(\mathbf{z}_1)
+\end{aligned}
+$$
+</div>
+</div>
+
+<div class="fragment" data-fragment-index="3" style="margin-top: 25px;">
+<strong style="color: #C99A10;">↓ Collect the gradient: same weights at every time step, so we add up</strong>
+<div class="formula" style="margin: 12px 0; padding: 14px 30px; border-left-color: #F1C232;">
+$$
+\frac{\partial \mathcal{L}_3}{\partial \mathbf{W}_{xh}} = \boldsymbol{\delta}_3 \mathbf{x}_3^\top + \boldsymbol{\delta}_2 \mathbf{x}_2^\top + \boldsymbol{\delta}_1 \mathbf{x}_1^\top
+$$
+</div>
+</div>
+
+</div>
+
+</div>
+
+---
+
+## BPTT: Same Recipe as for the MLP
+
+<div style="display: flex; gap: 40px; font-size: 0.8em;">
+
+<div style="flex: 1;">
+<strong>MLP</strong>: error $\boldsymbol{\delta}^{(l)} = \frac{\partial \mathcal{L}}{\partial \mathbf{z}^{(l)}}$ from layer $l+1$ to layer $l$
+<div class="formula" style="padding: 20px 30px;">
+$$
+\begin{aligned}
+\mathbf{z}^{(l)} &= \mathbf{W}^{(l)} \mathbf{h}^{(l-1)} + \mathbf{b}^{(l)} \\[0.9em]
+\boldsymbol{\delta}^{(l)} &= \left[\textcolor{#E69138}{(\mathbf{W}^{(l+1)})^\top} \boldsymbol{\delta}^{(l+1)}\right] \odot \sigma'(\mathbf{z}^{(l)}) \\[0.9em]
+\frac{\partial \mathcal{L}}{\partial \mathbf{W}^{(l)}} &= \boldsymbol{\delta}^{(l)} (\mathbf{h}^{(l-1)})^\top
+\end{aligned}
+$$
+</div>
+
+</div>
+
+<div style="flex: 1;">
+<strong>RNN</strong>: error $\boldsymbol{\delta}_t = \frac{\partial \mathcal{L}_T}{\partial \mathbf{z}_t}$ from time step $t+1$ to time step $t$
+<div class="formula" style="padding: 20px 30px;">
+$$
+\begin{aligned}
+\mathbf{z}_t &= \mathbf{W}_{hh} \mathbf{h}_{t-1} + \mathbf{W}_{xh} \mathbf{x}_t + \mathbf{b} \\[0.9em]
+\boldsymbol{\delta}_t &= \left[\textcolor{#E69138}{\mathbf{W}_{hh}^\top} \boldsymbol{\delta}_{t+1}\right] \odot \sigma'(\mathbf{z}_t) \\[0.9em]
+\frac{\partial \mathcal{L}_T}{\partial \mathbf{W}_{hh}} &= \sum_{t=1}^{T} \boldsymbol{\delta}_t \mathbf{h}_{t-1}^\top
 \end{aligned}
 $$
 </div>
@@ -605,185 +440,133 @@ $$
 
 </div>
 
----
-
-## BPTT: Algorithm Summary
-
-<div style="font-size: 0.80em;">
-
-<div style="display: flex; gap: 40px;">
-
-<div style="flex: 1;">
-
-<strong>Forward Pass</strong>:
-<ol>
-<li>Initialize: $\mathbf{h}_0 = \mathbf{0}$ (or learned)</li>
-<li>For $t = 1, \ldots, T$:
-<ul>
-<li>$\mathbf{z}_t = \mathbf{W}_{xh} \mathbf{x}_t + \mathbf{W}_{hh} \mathbf{h}_{t-1} + \mathbf{b}$</li>
-<li>$\mathbf{h}_t = \sigma(\mathbf{z}_t)$</li>
-</ul>
-</li>
-<li>Output: $\hat{\mathbf{y}} = \mathbf{W}_{hy} \mathbf{h}_T + \mathbf{b}_y$</li>
-<li>Loss: $\mathcal{L}(\mathbf{y}, \hat{\mathbf{y}})$</li>
-</ol>
-
+<div class="fragment" data-fragment-index="1" style="font-size: 0.8em; margin-top: 10px;">
+The other gradients follow the same pattern: $\frac{\partial \mathcal{L}_T}{\partial \mathbf{W}_{xh}} = \sum_{t=1}^{T} \boldsymbol{\delta}_t \mathbf{x}_t^\top$ and $\frac{\partial \mathcal{L}_T}{\partial \mathbf{b}} = \sum_{t=1}^{T} \boldsymbol{\delta}_t$.<br>
+With a loss at every time step, $\mathcal{L} = \sum_{t=1}^{T} \mathcal{L}_t$, we add up the gradients of all $\mathcal{L}_t$.
 </div>
 
-<div style="flex: 1;">
-
-<strong>Backward Pass</strong>:
-<ol>
-<li>Output gradient: $\frac{\partial \mathcal{L}}{\partial \mathbf{h}_T}$ (from output layer)</li>
-<li>Final time: $\boldsymbol{\delta}_T = \frac{\partial \mathcal{L}}{\partial \mathbf{h}_T} \odot \sigma'(\mathbf{z}_T)$</li>
-<li>For $t = T-1, \ldots, 1$:
-<ul>
-<li>$\boldsymbol{\delta}_t = [\mathbf{W}_{hh}^\top \boldsymbol{\delta}_{t+1}] \odot \sigma'(\mathbf{z}_t)$</li>
-</ul>
-</li>
-<li>Accumulate gradients:
-<ul>
-<li>$\frac{\partial \mathcal{L}}{\partial \mathbf{W}_{hh}} = \sum_{t=1}^{T} \boldsymbol{\delta}_t \mathbf{h}_{t-1}^\top$</li>
-<li>$\frac{\partial \mathcal{L}}{\partial \mathbf{W}_{xh}} = \sum_{t=1}^{T} \boldsymbol{\delta}_t \mathbf{x}_t^\top$</li>
-<li>$\frac{\partial \mathcal{L}}{\partial \mathbf{b}} = \sum_{t=1}^{T} \boldsymbol{\delta}_t$</li>
-</ul>
-</li>
-</ol>
-
-</div>
-
-</div>
-
+<div class="fragment highlight" data-fragment-index="2" style="font-size: 0.9em; margin-top: 35px; padding: 25px;">
+The MLP has a different weight matrix in every layer, the RNN uses the same $\mathbf{W}_{hh}$ again and again!
 </div>
 
 ---
 
-## BPTT: Algorithm Summary
-
-<div style="font-size: 0.80em; margin-top: 40px;">
-
-**Weight Update** (Gradient Descent):
-
-<div class="formula">
-$$
-\begin{aligned}
-\mathbf{W}_{hh} & \leftarrow \mathbf{W}_{hh} - \eta \frac{\partial \mathcal{L}}{\partial \mathbf{W}_{hh}} \\
-\mathbf{W}_{xh} & \leftarrow \mathbf{W}_{xh} - \eta \frac{\partial \mathcal{L}}{\partial \mathbf{W}_{xh}} \\
-\mathbf{b} & \leftarrow \mathbf{b} - \eta \frac{\partial \mathcal{L}}{\partial \mathbf{b}}
-\end{aligned}
-$$
-</div>
-
-where $\eta$ is the learning rate.
-
-</div>
-
----
-
-## The Vanishing Gradient Problem
+## BPTT: What Happens Over Many Time Steps?
 
 <div style="font-size: 0.85em;">
 
-**Problem**: Gradients become exponentially small as they propagate back through time
-
-<div class="fragment appear-vanish" data-fragment-index="0">
-To compute the gradient at time $t$, we apply the chain rule through all time steps from $t+1$ to $T$:
-
-<div class="formula" style="margin-top: 20px;">
-$$
-\frac{\partial \mathcal{L}}{\partial \mathbf{h}_t} = \frac{\partial \mathcal{L}}{\partial \mathbf{h}_T} \prod_{k=t+1}^{T} \frac{\partial \mathbf{h}_k}{\partial \mathbf{h}_{k-1}}
-$$
-</div>
-
 <div>
-where each term comes from the RNN forward pass ($\mathbf{h}_k = \sigma(\mathbf{W}_{xh}\mathbf{x}_k + \mathbf{W}_{hh}\mathbf{h}_{k-1} + \mathbf{b})$):
-</div>
-<div class="formula" style="margin-top: 20px;">
-$$
-\frac{\partial \mathbf{h}_k}{\partial \mathbf{h}_{k-1}} = \text{diag}(\sigma'(\mathbf{z}_k)) \mathbf{W}_{hh}
-$$
+Simplest case: <strong>one hidden unit</strong> ($M = 1$), so $w_{hh}$, $z_t$ and $\delta_t$ are just numbers. One step back in time is one multiplication:
 </div>
 
-This gives us the product of gradients:
-
-</div>
-
-<div class="formula fragment" style="margin-top: 20px;" data-fragment-index="0">
+<div class="formula">
 $$
-\prod_{k=t+1}^{T} \frac{\partial \mathbf{h}_k}{\partial \mathbf{h}_{k-1}} = \prod_{k=t+1}^{T} \text{diag}(\sigma'(\mathbf{z}_k)) \mathbf{W}_{hh}
+\delta_t = \textcolor{#E69138}{w_{hh} \, \sigma'(z_t)} \cdot \delta_{t+1}
 $$
 </div>
 
-<div class="fragment" data-fragment-index="1">
+<div class="fragment" data-fragment-index="1" style="margin-top: 40px;">
+From the last time step $T$ all the way back to the first one:
 
-**When does it vanish?**
-
-- If $\|\mathbf{W}_{hh}\| < 1$ and activation derivatives $\sigma'(\mathbf{z}_k) < 1$ (e.g., sigmoid/tanh)
-- After $T-t$ time steps, gradient magnitude: $\|\text{gradient}\| \approx (\|\mathbf{W}_{hh}\| \cdot \max_k \sigma'(\mathbf{z}_k))^{T-t}$
-- For sigmoid: $\sigma'(z) \leq 0.25$, for tanh: $\tanh'(z) \leq 1$
-
-</div>
+<div class="formula">
+$$
+\delta_1 = \underbrace{\textcolor{#E69138}{w_{hh} \, \sigma'(z_1)} \cdot \textcolor{#E69138}{w_{hh} \, \sigma'(z_2)} \cdots \textcolor{#E69138}{w_{hh} \, \sigma'(z_{T-1})}}_{T-1 \text{ factors}} \cdot \, \delta_T
+$$
 </div>
 
-<div class="fragment image-overlay highlight" data-fragment-index="3" style="text-align: left; top: 55%; width: 78%;">
-<strong>Consequences</strong>:
-<ul>
-<li>Network cannot learn long-term dependencies (typically > 10-20 time steps)</li>
-<li>Early layers receive negligible gradient updates</li>
+</div>
+
+<div class="fragment highlight" data-fragment-index="2" style="margin-top: 60px;">
+The error is multiplied by a similar factor again and again: it shrinks or grows exponentially with the number of time steps!
 </div>
 
 </div>
 
 ---
 
-## The Exploding Gradient Problem
+## Vanishing and Exploding Gradients
 
-<div style="font-size: 0.75em;">
+<div style="display: flex; gap: 50px; font-size: 0.8em;">
 
-**Problem**: Gradients become exponentially large as they propagate back through time
-
-<div class="formula" style="margin-top: 20px;">
+<div style="flex: 1;">
+<strong>Vanishing</strong>: factors smaller than 1
+<div class="formula" style="padding: 20px 30px;">
 $$
-\prod_{k=t+1}^{T} \frac{\partial \mathbf{h}_k}{\partial \mathbf{h}_{k-1}} = \prod_{k=t+1}^{T} \text{diag}(\sigma'(\mathbf{z}_k)) \mathbf{W}_{hh}
+\begin{aligned}
+|w_{hh} \, \sigma'(z_t)| &< 1 \\
+\text{e.g. } 0.9^{100} &\approx 0.00003
+\end{aligned}
 $$
 </div>
 
-<div class="fragment" data-fragment-index="1">
-
-**When does it explode?**
-
-- If $\|\mathbf{W}_{hh}\| > 1$ and the product of derivatives grows unbounded
-- Gradient magnitude: $\|\text{gradient}\| \approx (\|\mathbf{W}_{hh}\| \cdot \max_k \sigma'(\mathbf{z}_k))^{T-t}$
-- Even with bounded activation derivatives, large $\|\mathbf{W}_{hh}\|$ can cause explosion
+<ul>
+<li>Early time steps hardly contribute to the gradient</li>
+<li>The network cannot learn long-term dependencies</li>
+<li>Happens easily, as $\sigma'(z) \leq 0.25$ for sigmoid and $\tanh'(z) \leq 1$ for tanh</li>
+</ul>
 
 </div>
 
-<div class="fragment" data-fragment-index="3">
+<div class="fragment" data-fragment-index="1" style="flex: 1;">
+<strong>Exploding</strong>: factors larger than 1
+<div class="formula" style="padding: 20px 30px;">
+$$
+\begin{aligned}
+|w_{hh} \, \sigma'(z_t)| &> 1 \\
+\text{e.g. } 1.1^{100} &\approx 14\,000
+\end{aligned}
+$$
+</div>
 
-**Common Solution: Gradient Clipping** - Limit gradient magnitude before parameter update:
+<ul>
+<li>Parameter updates become extremely large</li>
+<li>Training becomes unstable, up to NaN values</li>
+<li>Needs large recurrent weights $w_{hh}$</li>
+</ul>
+
+</div>
+
+</div>
+
+<div class="fragment" data-fragment-index="2" style="font-size: 0.8em; margin-top: 30px;">
+<strong>More hidden units</strong>: the norm $\Vert\mathbf{W}_{hh}\Vert$ takes the role of $|w_{hh}|$
+<div class="formula" style="padding: 20px 30px; margin: 20px auto;">
+$$
+\Vert\boldsymbol{\delta}_1\Vert \leq \left(\Vert\mathbf{W}_{hh}\Vert \cdot \max |\sigma'|\right)^{T-1} \Vert\boldsymbol{\delta}_T\Vert
+$$
+</div>
+Bracket smaller than 1: the error <strong>must</strong> vanish. Bracket larger than 1: it <strong>can</strong> explode.
+</div>
+
+---
+
+## Dealing with Vanishing and Exploding Gradients
+
+<div style="font-size: 0.85em;">
+
+<div>
+<strong>Exploding → Gradient Clipping</strong>: limit the gradient magnitude before the parameter update
 
 <div class="formula" style="margin-top: 20px;">
 $$
 \mathbf{g} \leftarrow \begin{cases}
-\mathbf{g} & \text{if } \|\mathbf{g}\| \leq \theta \\
-\theta \cdot \frac{\mathbf{g}}{\|\mathbf{g}\|} & \text{if } \|\mathbf{g}\| > \theta
+\mathbf{g} & \text{if } \Vert\mathbf{g}\Vert \leq \theta \\
+\theta \cdot \frac{\mathbf{g}}{\Vert\mathbf{g}\Vert} & \text{if } \Vert\mathbf{g}\Vert > \theta
 \end{cases}
 $$
 </div>
+
 where $\mathbf{g}$ is the gradient vector and $\theta$ is the clipping threshold.
 </div>
 
+<div class="fragment" data-fragment-index="1" style="margin-top: 70px;">
+<strong>Vanishing → Change the architecture</strong>: clipping does not help, the contribution of the early time steps is already gone
 </div>
 
+<div class="fragment highlight" data-fragment-index="2" style="margin-top: 60px;">
+We need a path through time without repeated multiplication by $\mathbf{W}_{hh}$: LSTM and GRU!
+</div>
 
-<div class="fragment appear-vanish image-overlay highlight" data-fragment-index="2" style="text-align: left; width: 78%;">
-<strong>Consequences</strong>:
-<ul>
-<li>Parameter updates become extremely large</li>
-<li>Network weights oscillate wildly</li>
-<li>Training becomes unstable, leading to NaN values</li>
-<li>Model fails to converge</li>
-</ul>
 </div>
 
 ---
